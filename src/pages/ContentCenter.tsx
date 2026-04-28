@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router";
 import { trpc } from "@/providers/trpc";
 import { Button } from "@/components/ui/button";
 import {
@@ -162,9 +163,9 @@ export default function ContentCenter() {
             <AlertCircle className="h-5 w-5 text-amber-600 shrink-0" />
             <div className="text-sm text-amber-800 dark:text-amber-300">
               This business hasn't been scanned yet.{" "}
-              <a href="/businesses" className="underline font-medium">
+              <Link to="/businesses" className="underline font-medium">
                 Go scan it
-              </a>{" "}
+              </Link>{" "}
               to get topic-aware content.
             </div>
           </CardContent>

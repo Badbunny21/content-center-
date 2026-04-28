@@ -1,6 +1,6 @@
 import { getDb } from "./connection";
 import { businesses, contentGenerations, type InsertBusiness, type InsertContentGeneration } from "@db/schema";
-import { eq, desc, and } from "drizzle-orm";
+import { eq, desc, and, inArray } from "drizzle-orm";
 
 // ─── Business Queries ────────────────────────────────────────
 export async function findBusinessesByUser(userId: number) {
@@ -57,11 +57,7 @@ export async function findRecentContentByUser(userId: number, limit: number = 10
   return getDb()
     .select()
     .from(contentGenerations)
-    .where(
-      businessIds.length === 1
-        ? eq(contentGenerations.businessId, businessIds[0])
-        : undefined
-    )
+    .where(inArray(contentGenerations.businessId, businessIds))
     .orderBy(desc(contentGenerations.createdAt))
     .limit(limit);
 }

@@ -21,9 +21,22 @@ const navItems = [
 ];
 
 export default function AppLayout() {
-  const { user, logout } = useAuth({ redirectOnUnauthenticated: true });
+  const { user, logout, isLoading } = useAuth({ redirectOnUnauthenticated: true });
   const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="flex flex-col items-center gap-3">
+          <div className="h-8 w-8 rounded-lg bg-primary flex items-center justify-center animate-pulse">
+            <Sparkles className="h-4 w-4 text-primary-foreground" />
+          </div>
+          <p className="text-sm text-muted-foreground">Loading...</p>
+        </div>
+      </div>
+    );
+  }
 
   if (!user) return null;
 
