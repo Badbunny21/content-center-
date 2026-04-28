@@ -173,6 +173,29 @@ export default function ContentCenter() {
         </CardContent>
       </Card>
 
+      {/* Empty business CTA */}
+      {!bLoading && !businesses?.length && (
+        <Card className="border-dashed">
+          <CardContent className="py-10 text-center space-y-4">
+            <div className="mx-auto h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center">
+              <Building2 className="h-6 w-6 text-primary" />
+            </div>
+            <div className="space-y-1">
+              <h3 className="font-semibold">No businesses yet</h3>
+              <p className="text-sm text-muted-foreground max-w-sm mx-auto">
+                Add your first business to start generating tailored content.
+              </p>
+            </div>
+            <Button asChild>
+              <Link to="/businesses">
+                <Building2 className="mr-2 h-4 w-4" />
+                Add Business
+              </Link>
+            </Button>
+          </CardContent>
+        </Card>
+      )}
+
       {/* Warning if business not scanned */}
       {selectedBusiness && topics.length === 0 && (
         <Card className="border-amber-200 bg-amber-50 dark:bg-amber-950/20 dark:border-amber-900">
