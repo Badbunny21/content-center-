@@ -23,6 +23,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { toast } from "sonner";
 import {
   Plus,
   Building2,
@@ -40,10 +41,20 @@ export default function Businesses() {
   const utils = trpc.useUtils();
   const { data: businesses, isLoading } = trpc.business.list.useQuery();
   const createMutation = trpc.business.create.useMutation({
-    onSuccess: () => utils.business.list.invalidate(),
+    onSuccess: () => {
+      utils.business.list.invalidate();
+      toast.success("Business added!");
+    },
+    onError: (err) => toast.error(err.message || "Failed to add business"),
   });
   const scanMutation = trpc.business.scan.useMutation({
-    onSuccess: () => utils.business.list.invalidate(),
+    onSuccess: () => {
+      utils.business.list.invalidate();
+      toast.success("Business scanned successfully! AI topics discovered.");
+    },
+    onError: (err) => {
+      toast.error(err.message || "Scan failed. Check your AI API key.");
+    },
   });
   const deleteMutation = trpc.business.delete.useMutation({
     onSuccess: () => utils.business.list.invalidate(),
