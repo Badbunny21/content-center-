@@ -15,7 +15,7 @@ import { useState } from "react";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 
 const navItems = [
-  { path: "/", label: "Dashboard", icon: LayoutDashboard },
+  { path: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { path: "/businesses", label: "My Businesses", icon: Building2 },
   { path: "/content", label: "Content Center", icon: PenTool },
 ];
@@ -68,12 +68,12 @@ export default function AppLayout() {
     <div className="min-h-screen flex">
       {/* Desktop Sidebar */}
       <aside className="hidden lg:flex w-64 flex-col border-r bg-card px-4 py-6">
-        <div className="flex items-center gap-2 px-2 mb-8">
+        <Link to="/" className="flex items-center gap-2 px-2 mb-8">
           <div className="h-8 w-8 rounded-lg bg-primary flex items-center justify-center">
             <Sparkles className="h-4 w-4 text-primary-foreground" />
           </div>
           <span className="font-semibold text-lg">Content Center</span>
-        </div>
+        </Link>
 
         <nav className="flex-1 space-y-1">
           <NavLinks />
@@ -105,12 +105,12 @@ export default function AppLayout() {
 
       {/* Mobile Header */}
       <div className="lg:hidden fixed top-0 left-0 right-0 z-50 border-b bg-background/80 backdrop-blur-sm px-4 h-14 flex items-center justify-between">
-        <div className="flex items-center gap-2">
+        <Link to="/" className="flex items-center gap-2">
           <div className="h-7 w-7 rounded-lg bg-primary flex items-center justify-center">
             <Sparkles className="h-3.5 w-3.5 text-primary-foreground" />
           </div>
           <span className="font-semibold">Content Center</span>
-        </div>
+        </Link>
         <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
           <SheetTrigger asChild>
             <Button variant="ghost" size="icon">
@@ -120,12 +120,12 @@ export default function AppLayout() {
           <SheetContent side="left" className="w-64 p-0">
             <div className="flex flex-col h-full px-4 py-6">
               <div className="flex items-center justify-between mb-8">
-                <div className="flex items-center gap-2">
+                <Link to="/" className="flex items-center gap-2">
                   <div className="h-8 w-8 rounded-lg bg-primary flex items-center justify-center">
                     <Sparkles className="h-4 w-4 text-primary-foreground" />
                   </div>
                   <span className="font-semibold text-lg">Content Center</span>
-                </div>
+                </Link>
                 <Button variant="ghost" size="icon" onClick={() => setMobileOpen(false)}>
                   <X className="h-4 w-4" />
                 </Button>
