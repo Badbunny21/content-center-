@@ -55,6 +55,7 @@ export default function Businesses() {
   const [url, setUrl] = useState("");
   const [scanningId, setScanningId] = useState<number | null>(null);
   const [deletingId, setDeletingId] = useState<number | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
 
   const handleCreate = () => {
     if (!name.trim()) return;
@@ -83,7 +84,15 @@ export default function Businesses() {
 
   const handleDelete = (id: number) => {
     setDeletingId(id);
-    deleteMutation.mutate({ id }, { onSettled: () => setDeletingId(null) });
+    deleteMutation.mutate(
+      { id },
+      {
+        onSettled: () => {
+          setDeletingId(null);
+          setConfirmDeleteId(null);
+        },
+      }
+    );
   };
 
   return (
@@ -220,7 +229,7 @@ export default function Businesses() {
                     variant="ghost"
                     size="icon"
                     className="h-8 w-8 text-muted-foreground hover:text-destructive"
-                    onClick={() => handleDelete(business.id)}
+                    onClick={() => setConfirmDeleteId(business.id)}
                     disabled={deletingId === business.id}
                   >
                     <Trash2 className="h-4 w-4" />
@@ -314,6 +323,30 @@ export default function Businesses() {
           );
         })}
       </div>
+
+      {/* Delete Confirmation Dialog */}
+      <Dialog open={!!confirmDeleteId} onOpenChange={() => setConfirmDeleteId(null)}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Delete Business</DialogTitle>
+            <DialogDescription>
+              Are you sure you want to delete this business? All associated content will also be removed. This cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button variant="outline" onClick={() => setConfirmDeleteId(null)}>
+              Cancel
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={() => confirmDeleteId && handleDelete(confirmDeleteId)}
+              disabled={!!deletingId}
+            >
+              {deletingId ? "Deleting..." : "Delete"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

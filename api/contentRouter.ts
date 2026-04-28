@@ -4,6 +4,7 @@ import {
   findBusinessById,
   findContentByBusiness,
   createContentGeneration,
+  deleteContentGeneration,
 } from "./queries/businesses";
 import { generateContent } from "./lib/ai";
 import { TRPCError } from "@trpc/server";
@@ -56,5 +57,13 @@ export const contentRouter = createRouter({
       });
 
       return saved;
+    }),
+
+  delete: authedQuery
+    .input(z.object({ id: z.number() }))
+    .mutation(async ({ ctx, input }) => {
+      const success = await deleteContentGeneration(input.id, ctx.user.id);
+      if (!success) throw new TRPCError({ code: "NOT_FOUND", message: "Content not found" });
+      return { success: true };
     }),
 });

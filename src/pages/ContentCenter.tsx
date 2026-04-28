@@ -30,6 +30,8 @@ import {
   FileText,
   AlertCircle,
   Sparkles,
+  Trash2,
+  Type,
 } from "lucide-react";
 
 const platformIds: PlatformId[] = ["instagram", "twitter", "reddit", "tiktok"];
@@ -42,6 +44,7 @@ export default function ContentCenter() {
   const [selectedTopic, setSelectedTopic] = useState<string>("");
   const [copiedId, setCopiedId] = useState<number | null>(null);
   const [generatingPlatform, setGeneratingPlatform] = useState<PlatformId | null>(null);
+  const [deletingId, setDeletingId] = useState<number | null>(null);
 
   const selectedBusiness = businesses?.find(
     (b) => b.id.toString() === selectedBusinessId
@@ -67,6 +70,15 @@ export default function ContentCenter() {
     onSettled: () => setGeneratingPlatform(null),
   });
 
+  const deleteMutation = trpc.content.delete.useMutation({
+    onSuccess: () => {
+      utils.content.listByBusiness.invalidate({ businessId: Number(selectedBusinessId) });
+      toast.success("Content deleted");
+    },
+    onError: () => toast.error("Failed to delete content"),
+    onSettled: () => setDeletingId(null),
+  });
+
   const handleGenerate = (platform: PlatformId) => {
     if (!selectedBusinessId) {
       toast.error("Select a business first");
@@ -85,6 +97,11 @@ export default function ContentCenter() {
     setCopiedId(id);
     toast.success("Copied to clipboard");
     setTimeout(() => setCopiedId(null), 2000);
+  };
+
+  const handleDelete = (id: number) => {
+    setDeletingId(id);
+    deleteMutation.mutate({ id });
   };
 
   const currentHistory = contentHistory?.filter(
@@ -278,6 +295,19 @@ export default function ContentCenter() {
                           <span className="text-[10px] text-muted-foreground">
                             {new Date(item.createdAt).toLocaleDateString()}
                           </span>
+                          {activePlatform === "twitter" && (
+                            <Badge
+                              variant="outline"
+                              className={`text-[10px] ${
+                                item.content.length > 280
+                                  ? "text-red-500 border-red-200"
+                                  : "text-green-600 border-green-200"
+                              }`}
+                            >
+                              <Type className="h-2.5 w-2.5 mr-1" />
+                              {item.content.length}/280
+                            </Badge>
+                          )}
                         </div>
                         <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                           <Button
@@ -297,6 +327,15 @@ export default function ContentCenter() {
                             ) : (
                               <Copy className="h-3.5 w-3.5" />
                             )}
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-7 w-7 text-muted-foreground hover:text-destructive"
+                            onClick={() => handleDelete(item.id)}
+                            disabled={deletingId === item.id}
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
                           </Button>
                         </div>
                       </div>
