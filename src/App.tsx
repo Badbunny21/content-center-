@@ -1,13 +1,20 @@
 import { Routes, Route } from 'react-router'
-import Home from './pages/Home'
-import Login from "./pages/Login"
-import NotFound from "./pages/NotFound"
+import AppLayout from './components/AppLayout'
+import Login from './pages/Login'
+import NotFound from './pages/NotFound'
+import Dashboard from './pages/Dashboard'
+import Businesses from './pages/Businesses'
+import ContentCenter from './pages/ContentCenter'
 
 export default function App() {
   return (
     <Routes>
-      <Route path="/" element={<Home />} />
       <Route path="/login" element={<Login />} />
+      <Route element={<AppLayout />}>
+        <Route path="/" element={<Dashboard />} />
+        <Route path="/businesses" element={<Businesses />} />
+        <Route path="/content" element={<ContentCenter />} />
+      </Route>
       <Route path="*" element={<NotFound />} />
     </Routes>
   )

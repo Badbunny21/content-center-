@@ -1,1 +1,1 @@
-import {} from "./schema";
+export { usersRelations, businessesRelations, contentGenerationsRelations } from "./schema";

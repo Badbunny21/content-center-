@@ -15,5 +15,6 @@ export const env = {
   databaseUrl: required("DATABASE_URL"),
   kimiAuthUrl: required("KIMI_AUTH_URL"),
   kimiOpenUrl: required("KIMI_OPEN_URL"),
+  kimiApiKey: process.env.KIMI_API_KEY ?? "",
   ownerUnionId: process.env.OWNER_UNION_ID ?? "",
-};
+}

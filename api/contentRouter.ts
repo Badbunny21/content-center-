@@ -1,0 +1,60 @@
+import { z } from "zod";
+import { createRouter, authedQuery } from "./middleware";
+import {
+  findBusinessById,
+  findContentByBusiness,
+  createContentGeneration,
+} from "./queries/businesses";
+import { generateContent } from "./lib/ai";
+import { TRPCError } from "@trpc/server";
+
+export const contentRouter = createRouter({
+  listByBusiness: authedQuery
+    .input(z.object({ businessId: z.number() }))
+    .query(async ({ ctx, input }) => {
+      return findContentByBusiness(input.businessId, ctx.user.id);
+    }),
+
+  generate: authedQuery
+    .input(
+      z.object({
+        businessId: z.number(),
+        platform: z.enum(["linkedin", "instagram", "twitter", "blog"]),
+        topic: z.string().optional(),
+      }),
+    )
+    .mutation(async ({ ctx, input }) => {
+      const business = await findBusinessById(input.businessId, ctx.user.id);
+      if (!business) throw new TRPCError({ code: "NOT_FOUND", message: "Business not found" });
+
+      const keyTopics = business.keyTopics ? JSON.parse(business.keyTopics) as string[] : [];
+
+      // Get previous topics to avoid repetition
+      const previousContent = await findContentByBusiness(input.businessId, ctx.user.id);
+      const previousTopics = previousContent
+        .map((c) => c.topic)
+        .filter((t): t is string => !!t);
+
+      const result = await generateContent({
+        platform: input.platform,
+        businessName: business.name,
+        businessDescription: business.description ?? undefined,
+        industry: business.industry ?? "General",
+        tone: business.tone ?? "Professional",
+        targetAudience: business.targetAudience ?? "General audience",
+        keyTopics,
+        previousTopics,
+        topic: input.topic,
+      });
+
+      const saved = await createContentGeneration({
+        businessId: input.businessId,
+        platform: input.platform,
+        topic: result.topic,
+        content: result.content,
+        hashtags: result.hashtags,
+      });
+
+      return saved;
+    }),
+});
