@@ -5,11 +5,16 @@ import {
   findContentByBusiness,
   createContentGeneration,
   deleteContentGeneration,
+  findRecentContentByUser,
 } from "./queries/businesses";
 import { generateContent } from "./lib/ai";
 import { TRPCError } from "@trpc/server";
 
 export const contentRouter = createRouter({
+  listAll: authedQuery.query(({ ctx }) =>
+    findRecentContentByUser(ctx.user.id, 50),
+  ),
+
   listByBusiness: authedQuery
     .input(z.object({ businessId: z.number() }))
     .query(async ({ ctx, input }) => {

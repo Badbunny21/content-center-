@@ -21,14 +21,17 @@ import {
 export default function Dashboard() {
   const navigate = useNavigate();
   const { data: businesses, isLoading: bLoading } = trpc.business.list.useQuery();
-  const { data: content, isLoading: cLoading } = trpc.content.listByBusiness.useQuery(
-    { businessId: businesses?.[0]?.id ?? 0 },
-    { enabled: !!businesses?.[0]?.id }
-  );
+  const { data: allContent, isLoading: cLoading } = trpc.content.listAll.useQuery();
 
-  const recentContent = content?.slice(0, 5) ?? [];
+  const recentContent = allContent?.slice(0, 6) ?? [];
   const totalBusinesses = businesses?.length ?? 0;
-  const totalContent = content?.length ?? 0;
+  const totalContent = allContent?.length ?? 0;
+
+  // Count content per platform
+  const platformCounts = allContent?.reduce((acc, item) => {
+    acc[item.platform] = (acc[item.platform] || 0) + 1;
+    return acc;
+  }, {} as Record<string, number>) ?? {};
 
   return (
     <div className="space-y-8">
@@ -65,7 +68,20 @@ export default function Dashboard() {
               {cLoading ? <Skeleton className="h-9 w-12" /> : totalContent}
             </CardTitle>
           </CardHeader>
-          <CardContent>
+          <CardContent className="space-y-2">
+            <div className="flex flex-wrap gap-1.5">
+              {Object.entries(platformCounts).map(([platform, count]) => {
+                const meta = platformMeta[platform as PlatformId];
+                if (!meta) return null;
+                const Icon = meta.Icon;
+                return (
+                  <Badge key={platform} variant="outline" className="text-[10px] gap-1">
+                    <Icon className={`h-3 w-3 ${meta.color}`} />
+                    {count}
+                  </Badge>
+                );
+              })}
+            </div>
             <Button
               variant="link"
               className="p-0 h-auto text-sm"
@@ -112,11 +128,22 @@ export default function Dashboard() {
       {/* Recent Content */}
       {recentContent.length > 0 && (
         <div className="space-y-4">
-          <h2 className="text-lg font-semibold">Recent Content</h2>
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg font-semibold">Recent Content</h2>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="text-muted-foreground"
+              onClick={() => navigate("/content")}
+            >
+              View all <ArrowRight className="ml-1 h-3 w-3" />
+            </Button>
+          </div>
           <div className="grid gap-4">
             {recentContent.map((item) => {
               const meta = platformMeta[item.platform as PlatformId] ?? Object.values(platformMeta)[0];
               const Icon = meta.Icon;
+              const business = businesses?.find((b) => b.id === item.businessId);
               return (
                 <Card key={item.id} className="hover:shadow-sm transition-shadow">
                   <CardContent className="p-4 flex items-start gap-4">
@@ -124,13 +151,18 @@ export default function Dashboard() {
                       <Icon className={`h-5 w-5 ${meta.color}`} />
                     </div>
                     <div className="flex-1 min-w-0 space-y-1">
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2 flex-wrap">
                         <Badge variant="outline" className="capitalize text-xs">
                           {item.platform}
                         </Badge>
                         <span className="text-xs text-muted-foreground">
                           {item.topic}
                         </span>
+                        {business && (
+                          <span className="text-[10px] text-muted-foreground bg-muted px-1.5 py-0.5 rounded">
+                            {business.name}
+                          </span>
+                        )}
                       </div>
                       <p className="text-sm text-foreground line-clamp-2">
                         {item.content}

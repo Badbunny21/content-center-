@@ -32,6 +32,7 @@ import {
   Sparkles,
   Trash2,
   Type,
+  RotateCcw,
 } from "lucide-react";
 
 const platformIds: PlatformId[] = ["instagram", "twitter", "reddit", "tiktok"];
@@ -79,7 +80,7 @@ export default function ContentCenter() {
     onSettled: () => setDeletingId(null),
   });
 
-  const handleGenerate = (platform: PlatformId) => {
+  const handleGenerate = (platform: PlatformId, topic?: string) => {
     if (!selectedBusinessId) {
       toast.error("Select a business first");
       return;
@@ -88,7 +89,7 @@ export default function ContentCenter() {
     generateMutation.mutate({
       businessId: Number(selectedBusinessId),
       platform,
-      topic: selectedTopic || undefined,
+      topic: topic || selectedTopic || undefined,
     });
   };
 
@@ -350,6 +351,15 @@ export default function ContentCenter() {
                             ) : (
                               <Copy className="h-3.5 w-3.5" />
                             )}
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-7 w-7"
+                            onClick={() => handleGenerate(activePlatform, item.topic)}
+                            disabled={isGenerating}
+                          >
+                            <RotateCcw className="h-3.5 w-3.5" />
                           </Button>
                           <Button
                             variant="ghost"
