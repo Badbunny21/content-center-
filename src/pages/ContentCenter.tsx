@@ -33,15 +33,18 @@ import {
   Trash2,
   Type,
   RotateCcw,
+  Layers,
 } from "lucide-react";
 
 const platformIds: PlatformId[] = ["instagram", "twitter", "reddit", "tiktok"];
+
+type TabId = PlatformId | "all";
 
 export default function ContentCenter() {
   const utils = trpc.useUtils();
   const { data: businesses, isLoading: bLoading } = trpc.business.list.useQuery();
   const [selectedBusinessId, setSelectedBusinessId] = useState<string>("");
-  const [activePlatform, setActivePlatform] = useState<PlatformId>("instagram");
+  const [activeTab, setActiveTab] = useState<TabId>("all");
   const [selectedTopic, setSelectedTopic] = useState<string>("");
   const [copiedId, setCopiedId] = useState<number | null>(null);
   const [generatingPlatform, setGeneratingPlatform] = useState<PlatformId | null>(null);
@@ -59,6 +62,11 @@ export default function ContentCenter() {
     { businessId: Number(selectedBusinessId) },
     { enabled: !!selectedBusinessId && !isNaN(Number(selectedBusinessId)) }
   );
+
+  const platformCounts = contentHistory?.reduce((acc, item) => {
+    acc[item.platform] = (acc[item.platform] || 0) + 1;
+    return acc;
+  }, {} as Record<string, number>) ?? {};
 
   const generateMutation = trpc.content.generate.useMutation({
     onSuccess: () => {
@@ -105,13 +113,13 @@ export default function ContentCenter() {
     deleteMutation.mutate({ id });
   };
 
-  const currentHistory = contentHistory?.filter(
-    (c) => c.platform === activePlatform
-  ) ?? [];
+  const filteredHistory = activeTab === "all"
+    ? (contentHistory ?? [])
+    : (contentHistory?.filter((c) => c.platform === activeTab) ?? []);
 
-  const isGenerating = generatingPlatform === activePlatform;
-  const activeMeta = platformMeta[activePlatform];
-  const ActiveIcon = activeMeta.Icon;
+  const isGenerating = generatingPlatform === activeTab;
+  const activeMeta = activeTab === "all" ? null : platformMeta[activeTab];
+  const ActiveIcon = activeMeta?.Icon ?? Layers;
 
   return (
     <div className="space-y-6">
@@ -128,7 +136,7 @@ export default function ContentCenter() {
           <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center">
             <div className="flex items-center gap-2 text-sm font-medium min-w-[120px]">
               <Building2 className="h-4 w-4 text-muted-foreground" />
-              Business
+              {selectedBusiness ? selectedBusiness.name : "Business"}
             </div>
             <Select
               value={selectedBusinessId}
@@ -216,15 +224,34 @@ export default function ContentCenter() {
       {/* Custom Platform Tabs */}
       <div className="space-y-4">
         {/* Tab Buttons */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
+          {/* All tab */}
+          <button
+            onClick={() => setActiveTab("all")}
+            className={`flex items-center justify-center gap-2 px-3 py-2.5 rounded-lg text-sm font-medium transition-all border ${
+              activeTab === "all"
+                ? "bg-primary/10 text-primary border-primary/20 ring-1 ring-primary/20 ring-offset-1"
+                : "bg-card border-border text-muted-foreground hover:bg-muted hover:text-foreground"
+            }`}
+          >
+            <Layers className="h-4 w-4" />
+            <span className="hidden sm:inline">All</span>
+            {contentHistory && contentHistory.length > 0 && (
+              <Badge variant="secondary" className="text-[10px] h-5 px-1.5">
+                {contentHistory.length}
+              </Badge>
+            )}
+          </button>
+
           {platformIds.map((pid) => {
             const meta = platformMeta[pid];
             const Icon = meta.Icon;
-            const isActive = activePlatform === pid;
+            const isActive = activeTab === pid;
+            const count = platformCounts[pid] ?? 0;
             return (
               <button
                 key={pid}
-                onClick={() => setActivePlatform(pid)}
+                onClick={() => setActiveTab(pid)}
                 className={`flex items-center justify-center gap-2 px-3 py-2.5 rounded-lg text-sm font-medium transition-all border ${
                   isActive
                     ? `${meta.bg} ${meta.color} ${meta.border} ring-1 ring-offset-1`
@@ -233,6 +260,11 @@ export default function ContentCenter() {
               >
                 <Icon className="h-4 w-4" />
                 <span className="hidden sm:inline">{meta.name}</span>
+                {count > 0 && (
+                  <Badge variant="secondary" className="text-[10px] h-5 px-1.5">
+                    {count}
+                  </Badge>
+                )}
               </button>
             );
           })}
@@ -244,12 +276,18 @@ export default function ContentCenter() {
           <Card>
             <CardHeader className="pb-3">
               <div className="flex items-center gap-3">
-                <div className={`h-10 w-10 rounded-lg ${activeMeta.bg} flex items-center justify-center`}>
-                  <ActiveIcon className={`h-5 w-5 ${activeMeta.color}`} />
+                <div className={`h-10 w-10 rounded-lg ${activeTab === "all" ? "bg-primary/10" : activeMeta?.bg} flex items-center justify-center`}>
+                  <ActiveIcon className={`h-5 w-5 ${activeTab === "all" ? "text-primary" : activeMeta?.color}`} />
                 </div>
                 <div>
-                  <CardTitle className="text-base">{activeMeta.name}</CardTitle>
-                  <CardDescription>{activeMeta.desc}</CardDescription>
+                  <CardTitle className="text-base">
+                    {activeTab === "all" ? "All Platforms" : activeMeta?.name}
+                  </CardTitle>
+                  <CardDescription>
+                    {activeTab === "all"
+                      ? "View all generated content for this business"
+                      : activeMeta?.desc}
+                  </CardDescription>
                 </div>
               </div>
             </CardHeader>
@@ -258,9 +296,13 @@ export default function ContentCenter() {
                 <div className="text-center py-6 text-muted-foreground text-sm">
                   Select a business above to start generating.
                 </div>
+              ) : activeTab === "all" ? (
+                <div className="text-center py-6 text-muted-foreground text-sm">
+                  Select a platform tab above to generate content.
+                </div>
               ) : (
                 <Button
-                  onClick={() => handleGenerate(activePlatform)}
+                  onClick={() => handleGenerate(activeTab)}
                   disabled={isGenerating || generateMutation.isPending}
                   className="w-full"
                   size="lg"
@@ -273,7 +315,7 @@ export default function ContentCenter() {
                   ) : (
                     <>
                       <Wand2 className="mr-2 h-4 w-4" />
-                      Generate {activeMeta.name} Content
+                      Generate {activeMeta?.name} Content
                       {selectedTopic && ` about "${selectedTopic}"`}
                     </>
                   )}
@@ -295,108 +337,121 @@ export default function ContentCenter() {
           )}
 
           {/* History */}
-          {currentHistory.length > 0 && (
+          {filteredHistory.length > 0 && (
             <div className="space-y-3">
               <div className="flex items-center justify-between">
                 <h3 className="text-sm font-semibold flex items-center gap-2">
                   <Clock className="h-4 w-4 text-muted-foreground" />
-                  Generated for {activeMeta.name}
+                  {activeTab === "all" ? "All Generated Content" : `Generated for ${activeMeta?.name}`}
                 </h3>
                 <Badge variant="outline" className="text-xs">
-                  {currentHistory.length} pieces
+                  {filteredHistory.length} {filteredHistory.length === 1 ? "piece" : "pieces"}
                 </Badge>
               </div>
 
               <div className="space-y-3">
-                {currentHistory.map((item) => (
-                  <Card key={item.id} className="group">
-                    <CardContent className="p-4 space-y-3">
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2">
-                          <Badge variant="secondary" className="text-[10px]">
-                            {item.topic}
-                          </Badge>
-                          <span className="text-[10px] text-muted-foreground">
-                            {new Date(item.createdAt).toLocaleDateString()}
-                          </span>
-                          {activePlatform === "twitter" && (
+                {filteredHistory.map((item) => {
+                  const itemMeta = platformMeta[item.platform as PlatformId];
+                  const ItemIcon = itemMeta?.Icon ?? Layers;
+                  return (
+                    <Card key={item.id} className="group">
+                      <CardContent className="p-4 space-y-3">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-2 flex-wrap">
                             <Badge
                               variant="outline"
-                              className={`text-[10px] ${
-                                item.content.length > 280
-                                  ? "text-red-500 border-red-200"
-                                  : "text-green-600 border-green-200"
-                              }`}
+                              className={`text-[10px] gap-1 ${itemMeta?.color ?? ""}`}
                             >
-                              <Type className="h-2.5 w-2.5 mr-1" />
-                              {item.content.length}/280
+                              <ItemIcon className="h-3 w-3" />
+                              {item.platform}
                             </Badge>
-                          )}
-                        </div>
-                        <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-7 w-7"
-                            onClick={() =>
-                              handleCopy(
-                                item.content +
-                                  (item.hashtags ? `\n\n${item.hashtags}` : ""),
-                                item.id
-                              )
-                            }
-                          >
-                            {copiedId === item.id ? (
-                              <Check className="h-3.5 w-3.5 text-green-500" />
-                            ) : (
-                              <Copy className="h-3.5 w-3.5" />
+                            <Badge variant="secondary" className="text-[10px]">
+                              {item.topic}
+                            </Badge>
+                            <span className="text-[10px] text-muted-foreground">
+                              {new Date(item.createdAt).toLocaleDateString()}
+                            </span>
+                            {item.platform === "twitter" && (
+                              <Badge
+                                variant="outline"
+                                className={`text-[10px] ${
+                                  item.content.length > 280
+                                    ? "text-red-500 border-red-200"
+                                    : "text-green-600 border-green-200"
+                                }`}
+                              >
+                                <Type className="h-2.5 w-2.5 mr-1" />
+                                {item.content.length}/280
+                              </Badge>
                             )}
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-7 w-7"
-                            onClick={() => handleGenerate(activePlatform, item.topic)}
-                            disabled={isGenerating}
-                          >
-                            <RotateCcw className="h-3.5 w-3.5" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-7 w-7 text-muted-foreground hover:text-destructive"
-                            onClick={() => handleDelete(item.id)}
-                            disabled={deletingId === item.id}
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </Button>
+                          </div>
+                          <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-7 w-7"
+                              onClick={() =>
+                                handleCopy(
+                                  item.content +
+                                    (item.hashtags ? `\n\n${item.hashtags}` : ""),
+                                  item.id
+                                )
+                              }
+                            >
+                              {copiedId === item.id ? (
+                                <Check className="h-3.5 w-3.5 text-green-500" />
+                              ) : (
+                                <Copy className="h-3.5 w-3.5" />
+                              )}
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-7 w-7"
+                              onClick={() => handleGenerate(item.platform as PlatformId, item.topic)}
+                              disabled={generatingPlatform === item.platform}
+                            >
+                              <RotateCcw className="h-3.5 w-3.5" />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-7 w-7 text-muted-foreground hover:text-destructive"
+                              onClick={() => handleDelete(item.id)}
+                              disabled={deletingId === item.id}
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </Button>
+                          </div>
                         </div>
-                      </div>
 
-                      <div className="text-sm leading-relaxed whitespace-pre-wrap">
-                        {item.content}
-                      </div>
-
-                      {item.hashtags && (
-                        <div className="flex items-center gap-1.5 text-xs text-muted-foreground pt-1 border-t">
-                          <Hash className="h-3 w-3" />
-                          {item.hashtags}
+                        <div className="text-sm leading-relaxed whitespace-pre-wrap">
+                          {item.content}
                         </div>
-                      )}
-                    </CardContent>
-                  </Card>
-                ))}
+
+                        {item.hashtags && (
+                          <div className="flex items-center gap-1.5 text-xs text-muted-foreground pt-1 border-t">
+                            <Hash className="h-3 w-3" />
+                            {item.hashtags}
+                          </div>
+                        )}
+                      </CardContent>
+                    </Card>
+                  );
+                })}
               </div>
             </div>
           )}
 
           {/* Empty State */}
-          {currentHistory.length === 0 && !isGenerating && selectedBusinessId && (
+          {filteredHistory.length === 0 && !isGenerating && selectedBusinessId && (
             <Card className="border-dashed">
               <CardContent className="py-8 text-center space-y-2">
                 <FileText className="h-8 w-8 text-muted-foreground mx-auto" />
                 <p className="text-sm text-muted-foreground">
-                  No {activeMeta.name} content yet. Click generate to create your first post.
+                  {activeTab === "all"
+                    ? "No content yet. Select a platform and generate your first post."
+                    : `No ${activeMeta?.name} content yet. Click generate to create your first post.`}
                 </p>
               </CardContent>
             </Card>
