@@ -10,31 +10,13 @@ import {
 } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
+import { platformMeta, type PlatformId } from "@/components/PlatformIcons";
 import {
   Building2,
   PenTool,
   ArrowRight,
-  FileText,
   Hash,
-  Linkedin,
-  Instagram,
-  Twitter,
-  Newspaper,
 } from "lucide-react";
-
-const platformIcons = {
-  linkedin: Linkedin,
-  instagram: Instagram,
-  twitter: Twitter,
-  blog: Newspaper,
-};
-
-const platformColors = {
-  linkedin: "bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300",
-  instagram: "bg-pink-50 text-pink-700 dark:bg-pink-950 dark:text-pink-300",
-  twitter: "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300",
-  blog: "bg-orange-50 text-orange-700 dark:bg-orange-950 dark:text-orange-300",
-};
 
 export default function Dashboard() {
   const navigate = useNavigate();
@@ -99,10 +81,10 @@ export default function Dashboard() {
             <CardTitle className="text-3xl">4</CardTitle>
           </CardHeader>
           <CardContent className="flex gap-2">
-            <Linkedin className="h-5 w-5 text-blue-600" />
-            <Instagram className="h-5 w-5 text-pink-600" />
-            <Twitter className="h-5 w-5 text-slate-600" />
-            <Newspaper className="h-5 w-5 text-orange-600" />
+            {Object.entries(platformMeta).map(([key, meta]) => {
+              const Icon = meta.Icon;
+              return <Icon key={key} className={`h-5 w-5 ${meta.color}`} />;
+            })}
           </CardContent>
         </Card>
       </div>
@@ -133,13 +115,13 @@ export default function Dashboard() {
           <h2 className="text-lg font-semibold">Recent Content</h2>
           <div className="grid gap-4">
             {recentContent.map((item) => {
-              const Icon = platformIcons[item.platform] ?? FileText;
-              const colorClass = platformColors[item.platform] ?? "";
+              const meta = platformMeta[item.platform as PlatformId] ?? Object.values(platformMeta)[0];
+              const Icon = meta.Icon;
               return (
                 <Card key={item.id} className="hover:shadow-sm transition-shadow">
                   <CardContent className="p-4 flex items-start gap-4">
-                    <div className={`h-10 w-10 rounded-lg flex items-center justify-center shrink-0 ${colorClass}`}>
-                      <Icon className="h-5 w-5" />
+                    <div className={`h-10 w-10 rounded-lg flex items-center justify-center shrink-0 ${meta.bg}`}>
+                      <Icon className={`h-5 w-5 ${meta.color}`} />
                     </div>
                     <div className="flex-1 min-w-0 space-y-1">
                       <div className="flex items-center gap-2">

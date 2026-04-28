@@ -19,7 +19,7 @@ export const contentRouter = createRouter({
     .input(
       z.object({
         businessId: z.number(),
-        platform: z.enum(["linkedin", "instagram", "twitter", "blog"]),
+        platform: z.enum(["instagram", "twitter", "reddit", "tiktok"]),
         topic: z.string().optional(),
       }),
     )

@@ -65,34 +65,34 @@ Return ONLY valid JSON, no markdown, no explanation.`;
 
 // ─── Content Generation ────────────────────────────────────
 const PLATFORM_CONFIG = {
-  linkedin: {
-    name: "LinkedIn",
-    maxChars: 3000,
-    style:
-      "Professional, thought-leadership style. Use short paragraphs, bullet points where relevant. Include a hook in the first 2 lines. End with a question or call-to-action. No hashtags.",
-  },
   instagram: {
     name: "Instagram",
     maxChars: 2200,
     style:
-      "Conversational, visual-friendly, emoji-rich but not overdone. Use line breaks for readability. Include 8-12 relevant hashtags at the bottom. Storytelling tone. Personal and relatable.",
+      "Conversational, visual-friendly, emoji-rich but not overdone. Use line breaks for readability. Include 8-12 relevant hashtags at the bottom. Storytelling tone. Personal and relatable. Think scroll-stopping hooks.",
   },
   twitter: {
     name: "X / Twitter",
     maxChars: 280,
     style:
-      "Punchy, concise, high-impact. Short sentences. One strong hook. No fluff. Can be a thread if needed but default is single tweet. No hashtags unless trending.",
+      "Punchy, concise, high-impact. Short sentences. One strong hook. No fluff. Single tweet only — no threads. No hashtags unless trending. Opinionated or insightful takes work best.",
   },
-  blog: {
-    name: "Blog / Newsletter",
-    maxChars: 5000,
+  reddit: {
+    name: "Reddit",
+    maxChars: 40000,
     style:
-      "Educational, in-depth, structured with headings if needed. Professional but accessible. Value-packed. Include actionable takeaways. SEO-friendly language.",
+      "Authentic, community-native voice. No corporate speak. Write like a real person sharing advice or experience. Be helpful, honest, and occasionally self-deprecating. No emojis. Format with paragraphs and bullet points. Avoid sounding like an ad — add genuine value first.",
+  },
+  tiktok: {
+    name: "TikTok",
+    maxChars: 2200,
+    style:
+      "Short, punchy video script/caption. Trendy, energetic, casual Gen-Z voice. Use hooks in the first 3 seconds. Include pattern interrupts. Hashtags at bottom. Text should feel like someone talking to camera, not reading a press release.",
   },
 };
 
 export async function generateContent(params: {
-  platform: "linkedin" | "instagram" | "twitter" | "blog";
+  platform: "instagram" | "twitter" | "reddit" | "tiktok";
   businessName: string;
   businessDescription?: string;
   industry: string;
@@ -134,15 +134,16 @@ REQUIREMENTS:
 - Include a unique angle, personal insight, or specific example
 - Seed for uniqueness: ${uniquenessSeed}
 - Do NOT include any meta-commentary like "Here is your post" or "---"
-${params.platform === "instagram" ? "- Include 8-12 relevant hashtags at the very bottom, separated from the main text" : ""}
+${params.platform === "instagram" || params.platform === "tiktok" ? "- Include 8-12 relevant hashtags at the very bottom, separated from the main text" : ""}
 ${params.platform === "twitter" ? "- Keep it under 280 characters. One single tweet." : ""}
+${params.platform === "reddit" ? "- Write in a helpful, authentic Reddit style. No hashtags. Add value, don't sell." : ""}
 
 Return ONLY the post content. No quotes around it. No markdown code blocks.`;
 
   const resp = await client.chat.completions.create({
     model: MODEL,
     messages: [{ role: "user", content: prompt }],
-    temperature: 0.95, // High temperature for variety
+    temperature: 0.95,
     max_tokens: 2000,
   });
 
@@ -151,9 +152,9 @@ Return ONLY the post content. No quotes around it. No markdown code blocks.`;
   // Clean up any markdown code blocks
   content = content.replace(/^```[\w]*\n?/, "").replace(/\n?```$/, "").trim();
 
-  // Extract hashtags for Instagram
+  // Extract hashtags for Instagram and TikTok
   let hashtags: string | undefined;
-  if (params.platform === "instagram") {
+  if (params.platform === "instagram" || params.platform === "tiktok") {
     const hashtagMatch = content.match(/#[\w]+/g);
     if (hashtagMatch) {
       hashtags = hashtagMatch.join(" ");

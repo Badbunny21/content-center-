@@ -57,7 +57,7 @@ export const contentGenerations = mysqlTable("content_generations", {
   businessId: bigint("businessId", { mode: "number", unsigned: true })
     .notNull()
     .references(() => businesses.id, { onDelete: "cascade" }),
-  platform: mysqlEnum("platform", ["linkedin", "instagram", "twitter", "blog"])
+  platform: mysqlEnum("platform", ["instagram", "twitter", "reddit", "tiktok"])
     .notNull(),
   topic: varchar("topic", { length: 255 }).notNull(),
   content: text("content").notNull(),
