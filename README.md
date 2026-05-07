@@ -1,73 +1,62 @@
-# React + TypeScript + Vite
+# Content Center
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+AI-powered content generation for Instagram, X, Reddit, and TikTok. Add your business, scan it, and generate endless human-like content.
 
-Currently, two official plugins are available:
+## Deploy to Render
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+### 1. Push to GitHub
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```bash
+git init
+git add .
+git commit -m "Initial commit"
+git branch -M main
+git remote add origin https://github.com/YOURNAME/REPO.git
+git push -u origin main
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+### 2. Create Render Account
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+- Go to [render.com](https://render.com) and sign up with GitHub
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+### 3. Create Web Service
+
+1. Click **New +** → **Web Service**
+2. Connect your GitHub repo
+3. Render auto-detects `render.yaml` and fills in settings:
+   - **Runtime**: Node
+   - **Build Command**: `npm install && npm run build`
+   - **Start Command**: `npm start`
+4. Click **Advanced** and add all environment variables from `.env.example`
+
+### 4. Environment Variables to Add
+
+| Key | Where to get it |
+|-----|----------------|
+| `DATABASE_URL` | Set up MySQL on [Aiven](https://aiven.io) or [TiDB](https://tidbcloud.com) free tier |
+| `KIMI_API_KEY` | Get from [platform.moonshot.cn](https://platform.moonshot.cn) |
+| `APP_SECRET` | Same as your sandbox `.env` value |
+| `APP_ID` | Same as your sandbox `.env` value |
+| `VITE_APP_ID` | Same as `APP_ID` |
+| `OWNER_UNION_ID` | Same as your sandbox `.env` value |
+
+### 5. Deploy
+
+Click **Create Web Service**. Render builds and deploys automatically.
+
+## Local Development
+
+```bash
+npm install
+npm run db:push
+npm run dev
 ```
+
+Open [http://localhost:3000](http://localhost:3000)
+
+## Tech Stack
+
+- React 19 + TypeScript + Tailwind CSS + shadcn/ui
+- tRPC + Hono + Drizzle ORM + MySQL
+- Moonshot AI (Kimi) for content generation
+- Kimi OAuth for authentication
