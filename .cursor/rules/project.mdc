@@ -1,0 +1,117 @@
+---
+description: Content Center — project rules and architecture overview
+globs: ["**/*"]
+alwaysApply: true
+---
+
+# Content Center
+
+AI-powered social media content generator for Instagram, X/Twitter, Reddit, and TikTok. Users add a business, scan it with AI to extract tone/audience/topics, then generate platform-native posts.
+
+## Tech Stack
+
+- **Frontend:** React 19, TypeScript, Tailwind CSS v3, shadcn/ui, React Router v7, tRPC client, TanStack Query
+- **Backend:** Hono (HTTP server), tRPC (API layer), Node.js
+- **Database:** MySQL via Drizzle ORM (PlanetScale-compatible)
+- **Auth:** Kimi OAuth 2.0 → signed HS256 session JWT in `kimi_sid` cookie
+- **AI:** OpenAI SDK → `gpt-4o-mini` for business scanning and content generation
+- **Build:** Vite (frontend + dev server), esbuild (backend bundle)
+
+## Project Structure
+
+```
+api/                  Backend (Hono + tRPC)
+  boot.ts             Server entry point — registers tRPC and OAuth routes
+  router.ts           Root tRPC router (merges auth, business, content)
+  auth-router.ts      auth.me, auth.logout
+  businessRouter.ts   business.list/getById/create/scan/update/delete
+  contentRouter.ts    content.listAll/listByBusiness/generate/delete
+  context.ts          tRPC context — parses session cookie, loads user
+  middleware.ts        publicQuery / authedQuery / adminQuery helpers
+  kimi/               OAuth integration (auth.ts, session.ts, platform.ts)
+  lib/
+    ai.ts             OpenAI calls: scanBusiness(), generateContent()
+    env.ts            All env vars (single source of truth)
+    cookies.ts        Session cookie options
+    vite.ts           Static file serving in production
+
+src/                  Frontend (React)
+  pages/              Route components (LandingPage, Login, Dashboard, Businesses, ContentCenter)
+  components/         App shell (AppLayout) + shadcn/ui library (src/components/ui/)
+  hooks/              useAuth() — authentication state + redirect
+  providers/          tRPC + React Query provider setup
+  const.ts            Platform metadata (icons, colors, descriptions)
+
+db/
+  schema.ts           Drizzle schema: users, businesses, content_generations
+  relations.ts        Drizzle relations
+
+contracts/
+  constants.ts        Session cookie name, paths, error messages (shared frontend/backend)
+  errors.ts           Typed AppError helpers (badRequest, unauthorized, forbidden, etc.)
+  types.ts            Re-exports schema types + errors
+
+scripts/
+  build.js            Production build: vite build + esbuild with ESM banner
+```
+
+## Key Patterns
+
+### Adding a new tRPC procedure
+1. Add to the relevant router in `api/` (auth-router.ts, businessRouter.ts, contentRouter.ts)
+2. Use `middleware.authedQuery` / `authedMutation` for protected routes
+3. Input validated with Zod
+4. Frontend auto-gets types — use `trpc.routerName.procedureName.useQuery()` or `.useMutation()`
+
+### Environment variables
+All env vars live in `api/lib/env.ts`. Add new ones there and reference `env.yourVar` everywhere else — never read `process.env` directly in other files.
+
+### Database queries
+Raw Drizzle queries go in `api/queries/`. Use `db` from `api/lib/` (not imported directly from drizzle-kit).
+
+### UI components
+All shadcn/ui components are in `src/components/ui/`. Import as `import { Button } from '@/components/ui/button'`. Do not add new component libraries.
+
+### Authentication
+- `useAuth()` hook — provides `user`, `isAuthenticated`, `isLoading`, `logout`
+- Backend: `middleware.authedQuery` reads the `kimi_sid` cookie, verifies JWT, loads user
+- Admin check: `user.role === "admin"` (set during OAuth if `unionId === OWNER_UNION_ID`)
+
+## Environment Variables
+
+| Variable | Used in | Purpose |
+|---|---|---|
+| `APP_ID` | backend | Kimi OAuth client ID |
+| `APP_SECRET` | backend | Kimi OAuth secret + JWT signing |
+| `VITE_APP_ID` | frontend | Kimi OAuth client ID (exposed to browser) |
+| `VITE_KIMI_AUTH_URL` | frontend | Kimi OAuth base URL |
+| `KIMI_AUTH_URL` | backend | Kimi OAuth base URL |
+| `KIMI_OPEN_URL` | backend | Kimi Open Platform base URL (user profile) |
+| `OPENAI_API_KEY` | backend | OpenAI API key for AI features |
+| `DATABASE_URL` | backend | MySQL connection string |
+| `OWNER_UNION_ID` | backend | Union ID that gets admin role |
+| `PORT` | backend | HTTP server port (default 3000) |
+
+## Local Dev
+
+```bash
+npm install
+# Fill in .env (copy from .env.example)
+npm run db:push     # create database tables once
+npm run dev         # starts at http://localhost:3000
+```
+
+## Content Generation Flow
+
+1. User picks a business → `content.generate` mutation called with `businessId` + `platform`
+2. Backend loads business (industry, tone, targetAudience, keyTopics)
+3. Loads previous topics to avoid repetition
+4. `generateContent()` in `api/lib/ai.ts` calls OpenAI with platform-specific style prompt
+5. Response saved to `content_generations` table and returned
+
+## Do Not
+
+- Read `process.env` directly — use `env` from `api/lib/env.ts`
+- Import across the `api/` ↔ `src/` boundary except through tRPC or `contracts/`
+- Add authentication logic outside of `api/kimi/auth.ts` and `middleware.ts`
+- Use `any` types — all tRPC procedures have inferred types end-to-end

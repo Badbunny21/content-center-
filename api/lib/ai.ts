@@ -2,16 +2,15 @@ import OpenAI from "openai";
 import { env } from "./env";
 
 const client = new OpenAI({
-  apiKey: env.kimiApiKey,
-  baseURL: "https://api.moonshot.cn/v1",
+  apiKey: env.openaiApiKey,
 });
 
-const MODEL = "moonshot-v1-8k";
+const MODEL = "gpt-4o-mini";
 
 function checkApiKey() {
-  if (!env.kimiApiKey || env.kimiApiKey === "sk-test") {
+  if (!env.openaiApiKey || env.openaiApiKey.startsWith("sk-test")) {
     throw new Error(
-      "KIMI_API_KEY is not configured. Please add a valid Moonshot AI API key to your .env file.",
+      "OPENAI_API_KEY is not configured. Please add a valid OpenAI API key to your .env file.",
     );
   }
 }

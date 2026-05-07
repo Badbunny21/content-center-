@@ -34,7 +34,7 @@ git push -u origin main
 | Key | Where to get it |
 |-----|----------------|
 | `DATABASE_URL` | Set up MySQL on [Aiven](https://aiven.io) or [TiDB](https://tidbcloud.com) free tier |
-| `KIMI_API_KEY` | Get from [platform.moonshot.cn](https://platform.moonshot.cn) |
+| `OPENAI_API_KEY` | Get from [platform.openai.com/api-keys](https://platform.openai.com/api-keys) |
 | `APP_SECRET` | Same as your sandbox `.env` value |
 | `APP_ID` | Same as your sandbox `.env` value |
 | `VITE_APP_ID` | Same as `APP_ID` |
@@ -58,5 +58,5 @@ Open [http://localhost:3000](http://localhost:3000)
 
 - React 19 + TypeScript + Tailwind CSS + shadcn/ui
 - tRPC + Hono + Drizzle ORM + MySQL
-- Moonshot AI (Kimi) for content generation
+- OpenAI (gpt-4o-mini) for content generation
 - Kimi OAuth for authentication
